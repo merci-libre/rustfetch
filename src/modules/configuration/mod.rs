@@ -1,3 +1,4 @@
+pub mod deserialized;
 pub mod parse;
 pub mod settings;
 

@@ -1,5 +1,7 @@
 use super::defaults::configuration::{intro::*, message::*, section_titles::*, sysinfo::*, *};
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
+use std::rc::Rc;
 
 // This file handles the parsing of the user's self-defined configuration
 // file inside of their xdg configuration directory. Rustfetch is organized
@@ -50,6 +52,14 @@ pub struct SectionTitles {
     right_border: Option<String>,
 }
 impl SectionTitles {
+    pub fn as_rc(self) -> Rc<Self> {
+        //! returns self as a reference counter
+        Rc::new(self)
+    }
+    pub fn as_ref(&self) -> &Self {
+        //! returns self as a reference.
+        self
+    }
     pub fn text_colors(&self) -> &Option<String> {
         //! returns the text colors used set by the user inside of their config file.
         &self.text_color
@@ -95,6 +105,14 @@ pub struct IntroMessage {
     hostname_color: Option<String>,
 }
 impl IntroMessage {
+    pub fn as_rc(self) -> Rc<Self> {
+        //! returns self as a reference counter
+        Rc::new(self)
+    }
+    pub fn as_ref(&self) -> &Self {
+        //! returns self as a reference.
+        self
+    }
     pub fn custom_welcome(&self) -> &str {
         //! returns the custom welcome string set by the user inside of their config file.
         match &self.custom_welcome {
@@ -138,7 +156,20 @@ pub struct Prompt {
     // NOTE: colorful text inside of files will print out normally when not set :).
     color: Option<String>,
 }
+
 impl Prompt {
+    pub fn as_rc(self) -> Rc<Self> {
+        //! returns self as a reference counter
+        Rc::new(self)
+    }
+    pub fn as_ref(&self) -> &Self {
+        //! returns self as a reference.
+        self
+    }
+    pub fn copy(self) -> Self {
+        //! returns ownership of the self.
+        self
+    }
     // NOTE:
     // these are handled seperately inside of the printing section inside of ../shellrandomgreeter/prompt.rs
     pub fn file_to_display(&self) -> &Option<String> {
@@ -211,6 +242,18 @@ pub struct SysInfo {
 }
 
 impl SysInfo {
+    pub fn as_rc(self) -> Rc<Self> {
+        //! returns self as a reference counter
+        Rc::new(self)
+    }
+    pub fn as_ref(&self) -> &Self {
+        //! returns self as a reference.
+        self
+    }
+    pub fn copy(self) -> Self {
+        //! returns ownership of the self.
+        self
+    }
     pub fn info_text_color(&self) -> &Option<String> {
         //! returns the color for the titles defined by the user.
         //! i.e.:
@@ -336,6 +379,7 @@ impl Show {
 /// - system_information -> datetime, cpu, mem, kernel, uptime
 /// - show: -> options to omit certain features
 #[derive(Serialize, Deserialize, Clone, Debug)]
+
 pub struct Configuration {
     /// location of the prompts directory.
     pub prompts_directory: Option<String>,
@@ -352,6 +396,28 @@ pub struct Configuration {
     pub show: Show,
 }
 impl Configuration {
+    pub fn section_titles(&self) -> &SectionTitles {
+        &self.section_titles
+    }
+    pub fn intro(&self) -> &IntroMessage {
+        &self.intro
+    }
+    pub fn prompt(&self) -> &Prompt {
+        &self.prompt
+    }
+    pub fn system_information(&self) -> &SysInfo {
+        &self.system_information
+    }
+
+    pub fn as_rc(self) -> Rc<Self> {
+        //! returns self as a reference counter
+        Rc::new(self)
+    }
+    pub fn as_ref(&self) -> &Self {
+        //! returns self as a reference.
+        self
+    }
+
     pub fn create_default() -> Configuration {
         //! Creates the default configuration file.
         // NOTE: Default colors are defined inside of ./colors.rs, and not used here
