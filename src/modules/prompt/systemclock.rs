@@ -56,12 +56,30 @@ fn suffix_check(day: u8) -> &'static str {
     // Also needs to be O(1)
     match day {
         // should never be 0.
-        0 | 4..=20 | 24..=30 => return "th",
+        0 | 4..=20 | 24..=30 => "th",
         //st
-        1 | 21 | 31 => return "st",
-        2 | 22 => return "nd",
-        3 | 23 => return "rd",
+        1 | 21 | 31 => "st",
+        2 | 22 => "nd",
+        3 | 23 => "rd",
         _ => panic!("failed to run a correct suffix appendation."),
+    }
+}
+
+fn enumerate_month(date: u8) -> &'static str {
+    match date {
+        1 => "January",
+        2 => "February",
+        3 => "March",
+        4 => "April",
+        5 => "May",
+        6 => "June",
+        7 => "July",
+        8 => "August",
+        9 => "September",
+        10 => "October",
+        11 => "November",
+        12 => "December",
+        _ => panic!("Unexpected month"),
     }
 }
 
@@ -70,7 +88,7 @@ pub fn get_date_default<T: TimeZone>(dt_struct: chrono::DateTime<T>) -> String {
     let day = dt_struct.day() as u8;
     let suffix = suffix_check(day);
 
-    let month = dt_struct.month() as u8;
+    let month = enumerate_month(dt_struct.month() as u8);
     let year = dt_struct.year();
 
     format!("{day}{suffix} of {month}, {year}")
