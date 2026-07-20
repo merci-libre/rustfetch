@@ -10,7 +10,7 @@ use crate::modules::{configuration::{
     self, defaults,
     parse::coloring::{ColorParser, IntroColors, SysInfoColors},
     settings::{
-        self, ClockSettings, SectionTitles, ShowMemory},
+        self, ClockSettings, ShowMemory},
 }, prompt::systemclock::Uptime};
 
 use super::systemclock;
@@ -39,8 +39,8 @@ pub trait MessagePrompt {
 // nix families
 #[cfg(target_family = "unix")]
 fn get_username() -> String {
-    let user = "USER";
-    match std::env::var(user) {
+    const USER:&str = "USER";
+    match std::env::var(USER) {
         Ok(v) => v,
         Err(_) => "unknown".into(),
     }
@@ -49,8 +49,8 @@ fn get_username() -> String {
 
 #[cfg(target_family = "windows")]
 fn get_username() -> String {
-    let user = "USERNAME";
-    match std::env::var(user) {
+    const USER:&str = "USERNAME";
+    match std::env::var(USER) {
         Ok(v) => v,
         Err(_) => "unknown".into(),
     }
@@ -111,27 +111,33 @@ impl MessagePrompt for settings::IntroMessage {
 }
 /* prompt */
 
-const MAX_FILE_SIZE: u64 = 10240;
+/// Max file size in Bytes. Set to 204800 B (200 KiB)
+const MAX_FILE_SIZE: u64 = KIB_THRESHOLD * 200;
 fn convert_file_to_string(path: PathBuf) -> String {
     //! converts the input file over to a printable string
 
-    // checks the file size, if it's over 10KiB
+    // checks the file size, if it's over 200KiB
     // just prints to stderr and does nothing.
+    let pathstring:String= path.clone().into_os_string().to_string_lossy().to_string();
     let metadata = match fs::metadata(&path) {
         Ok(v) => v,
         Err(e) => {
-            let path:String= path.into_os_string().to_string_lossy().to_string();
             let error_message = format!(
-                "[{}]: failed to obtain metadata for the path: {path}\nExits with err: {e}",
+                "[{}]: failed to obtain metadata for the path: {pathstring}\nExits with err: {e}",
                 "Error".red()
             );
             eprintln!("{error_message}");
             exit(1);
         }
     };
-    if metadata.len() > MAX_FILE_SIZE {
-        eprintln!("file is too large to display");
-        return "".into();
+    // this might be configurable later, for now it's going to be a const.
+    let (max_unit, human_maxsize)= make_human_readable(MAX_FILE_SIZE);
+
+    let filesize= metadata.len();
+    let (filesize_unit, human_file_size)= make_human_readable(MAX_FILE_SIZE);
+
+    if filesize > MAX_FILE_SIZE {
+        return format!("file ({pathstring}) is too large to display ({human_file_size} {filesize_unit}>{human_maxsize} {max_unit})");
     };
     // now we can try and read the file...
     match fs::read_to_string(&path) {
@@ -287,7 +293,7 @@ fn handle_time(datetime: DateTime<Local>, clock_format:ClockSettings,colors:SysI
             time24
         },
         ClockSettings::Both=> {
-            format!("{} ({}{})", 
+            format!("{} ({} {})", 
                 time24,
                 time12.color(colors.second_clock), 
                 ampm
@@ -342,6 +348,10 @@ enum ConvertTo{
 }
 fn make_human_readable(bytes:u64)->(String, f64){
     //! condenses the bytes down to a human readable format.
+    //! Returns the Unit(<String>) and the bytes down to their
+    //! smallest factorable size. (<f64>) as a tuple. 
+    //!
+    //! i.e. (`unit`, `byte`)  => `("KiB", 200_f64)`
     let (unit, conversion_equation)= match bytes{
         0..KIB_THRESHOLD=> ("B", ConvertTo::None),
         KIB_THRESHOLD..MIB_THRESHOLD=>("KiB",ConvertTo::KiB),
