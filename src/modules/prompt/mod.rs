@@ -1,4 +1,3 @@
-pub mod prompt;
-/*private modules*/
-mod format;
-mod sys_info;
+use crate::modules::configuration;
+pub mod output;
+mod systemclock;

@@ -1,7 +1,8 @@
-use super::defaults::configuration::{intro::*, message::*, section_titles::*, sysinfo::*, *};
+use super::defaults::{
+    self,
+    configuration::{intro::*, message::*, section_titles::*, sysinfo::*, *},
+};
 use serde::{Deserialize, Serialize};
-use std::cell::Cell;
-use std::rc::Rc;
 
 // This file handles the parsing of the user's self-defined configuration
 // file inside of their xdg configuration directory. Rustfetch is organized
@@ -52,14 +53,6 @@ pub struct SectionTitles {
     right_border: Option<String>,
 }
 impl SectionTitles {
-    pub fn as_rc(self) -> Rc<Self> {
-        //! returns self as a reference counter
-        Rc::new(self)
-    }
-    pub fn as_ref(&self) -> &Self {
-        //! returns self as a reference.
-        self
-    }
     pub fn text_colors(&self) -> &Option<String> {
         //! returns the text colors used set by the user inside of their config file.
         &self.text_color
@@ -90,6 +83,8 @@ impl SectionTitles {
 /// Allows the user to customize their own welcome message
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct IntroMessage {
+    section_title: SectionTitles,
+
     /// What the user is greeted with at start up.
     custom_welcome: Option<String>,
     /// Include username@hostname or use a custom name
@@ -105,13 +100,8 @@ pub struct IntroMessage {
     hostname_color: Option<String>,
 }
 impl IntroMessage {
-    pub fn as_rc(self) -> Rc<Self> {
-        //! returns self as a reference counter
-        Rc::new(self)
-    }
-    pub fn as_ref(&self) -> &Self {
-        //! returns self as a reference.
-        self
+    pub fn section_title_options(&self) -> &SectionTitles {
+        return &self.section_title;
     }
     pub fn custom_welcome(&self) -> &str {
         //! returns the custom welcome string set by the user inside of their config file.
@@ -128,7 +118,7 @@ impl IntroMessage {
     }
 
     // NOTE:
-    // these are handled seperately inside of parse.rs
+    // these are handled separately inside of parse.rs
     pub fn username_color(&self) -> &Option<String> {
         //! returns the custom name color set by the user inside of their config file.
         &self.username_color
@@ -156,22 +146,9 @@ pub struct Prompt {
     // NOTE: colorful text inside of files will print out normally when not set :).
     color: Option<String>,
 }
-
 impl Prompt {
-    pub fn as_rc(self) -> Rc<Self> {
-        //! returns self as a reference counter
-        Rc::new(self)
-    }
-    pub fn as_ref(&self) -> &Self {
-        //! returns self as a reference.
-        self
-    }
-    pub fn copy(self) -> Self {
-        //! returns ownership of the self.
-        self
-    }
     // NOTE:
-    // these are handled seperately inside of the printing section inside of ../shellrandomgreeter/prompt.rs
+    // these are handled separately inside of the printing section inside of ../shellrandomgreeter/prompt.rs
     pub fn file_to_display(&self) -> &Option<String> {
         //! returns the path of the file to display that the user set in their configuration file.
         &self.file_to_display
@@ -182,7 +159,7 @@ impl Prompt {
         &self.motd
     }
     // NOTE:
-    // this is handled seperately inside of parse.rs
+    // this is handled separately inside of parse.rs
     pub fn text_color(&self) -> &Option<String> {
         //! returns the color the user wants to use as default for displaying text.
         &self.color
@@ -191,7 +168,7 @@ impl Prompt {
 
 /// This enum is used post-deserialization to customize the amount of information provided for the clock.
 #[derive(PartialEq, Debug, Copy, Clone)]
-pub enum Clock {
+pub enum ClockSettings {
     /// 12 hour clock (am/pm) ["12hr"]
     TwelveHour,
     /// 24 hour clock ["24hr", "military"]
@@ -209,7 +186,6 @@ pub enum ShowMemory {
     Minimal,
     /// Displays: {total}
     Total,
-    None,
 }
 
 /// Allows the user to show certain specifications in their system information
@@ -242,18 +218,6 @@ pub struct SysInfo {
 }
 
 impl SysInfo {
-    pub fn as_rc(self) -> Rc<Self> {
-        //! returns self as a reference counter
-        Rc::new(self)
-    }
-    pub fn as_ref(&self) -> &Self {
-        //! returns self as a reference.
-        self
-    }
-    pub fn copy(self) -> Self {
-        //! returns ownership of the self.
-        self
-    }
     pub fn info_text_color(&self) -> &Option<String> {
         //! returns the color for the titles defined by the user.
         //! i.e.:
@@ -275,6 +239,8 @@ impl SysInfo {
             None => DEFAULT_SHOW_DATE,
         }
     }
+
+    /*clock settings*/
     pub fn show_time(&self) -> bool {
         //! returns whether or not the user wants to show the system date
         match self.show_time {
@@ -282,6 +248,21 @@ impl SysInfo {
             None => DEFAULT_SHOW_TIME,
         }
     }
+    pub fn clock_format(&self) -> ClockSettings {
+        //! returns the enum for the clock settings.
+        let x = self.clock_format.clone();
+        let string: String = match x {
+            Some(v) => v,
+            None => defaults::configuration::sysinfo::DEFAULT_CLOCK_FORMAT.into(),
+        };
+        match string.to_lowercase().as_str() {
+            "12hour" | "12-hour" | "meridian" => return ClockSettings::TwelveHour,
+            "24hour" | "24-hour" | "military" => return ClockSettings::Military,
+            "both" | _ => ClockSettings::Both,
+        }
+    }
+
+    /*other stuff*/
     pub fn custom_title(&self) -> &str {
         //! returns the custom title set by the user in their config file.
         match &self.custom_title {
@@ -349,21 +330,21 @@ pub struct Show {
 }
 impl Show {
     pub fn show_welcome(&self) -> bool {
-        //! returns whether or not the user want's to show the welcome message
+        //! returns whether or not the user wants to show the welcome message
         match self.show_welcome {
             Some(v) => v,
             None => DEFAULT_SHOW_WELCOME,
         }
     }
     pub fn show_message(&self) -> bool {
-        //! returns whether or not the user want's to show the prompt/motd
+        //! returns whether or not the user wants to show the prompt/motd
         match self.show_message {
             Some(v) => v,
             None => DEFAULT_SHOW_MESSAGE,
         }
     }
     pub fn show_system_information(&self) -> bool {
-        //! returns whether or not the user want's to show the welcome message
+        //! returns whether or not the user wants to show the welcome message
         match self.show_system_information {
             Some(v) => v,
             None => DEFAULT_SHOW_SYSINFO,
@@ -379,7 +360,6 @@ impl Show {
 /// - system_information -> datetime, cpu, mem, kernel, uptime
 /// - show: -> options to omit certain features
 #[derive(Serialize, Deserialize, Clone, Debug)]
-
 pub struct Configuration {
     /// location of the prompts directory.
     pub prompts_directory: Option<String>,
@@ -396,43 +376,32 @@ pub struct Configuration {
     pub show: Show,
 }
 impl Configuration {
-    pub fn section_titles(&self) -> &SectionTitles {
-        &self.section_titles
-    }
-    pub fn intro(&self) -> &IntroMessage {
-        &self.intro
-    }
-    pub fn prompt(&self) -> &Prompt {
-        &self.prompt
-    }
-    pub fn system_information(&self) -> &SysInfo {
-        &self.system_information
-    }
-
-    pub fn as_rc(self) -> Rc<Self> {
-        //! returns self as a reference counter
-        Rc::new(self)
-    }
-    pub fn as_ref(&self) -> &Self {
-        //! returns self as a reference.
-        self
+    pub fn prompts_directory(self) -> String {
+        match self.prompts_directory {
+            Some(v) => v,
+            None => format!("{XDG_CONFIG_DIRECTORY}/{PROMPTS_DIRECTORY}"),
+        }
     }
 
     pub fn create_default() -> Configuration {
         //! Creates the default configuration file.
-        // NOTE: Default colors are defined inside of ./colors.rs, and not used here
+        // NOTE: Default colors are defined inside of ./colors.rs, and not used here.
         // since the toml crate cannot serialize the structures from `colored`. So their
         // place holder will be None. These are handled inside of parse.rs,
+        //
+        let default_section_title = SectionTitles {
+            text_color: None,
+            background_color: None,
+            border_color: None,
+            left_border: Some(DEFAULT_LEFT_BORDER.to_string()),
+            right_border: Some(DEFAULT_RIGHT_BORDER.to_string()),
+        };
+
         Configuration {
-            prompts_directory: Some(PROMPTS_DIRECTORY.to_string()),
-            section_titles: SectionTitles {
-                text_color: None,
-                background_color: None,
-                border_color: None,
-                left_border: Some(DEFAULT_LEFT_BORDER.to_string()),
-                right_border: Some(DEFAULT_RIGHT_BORDER.to_string()),
-            },
+            prompts_directory: Some(format!("{XDG_CONFIG_DIRECTORY}/{PROMPTS_DIRECTORY}")),
+            section_titles: default_section_title.clone(),
             intro: IntroMessage {
+                section_title: default_section_title,
                 custom_welcome: Some(DEFAULT_WELCOME.to_string()),
                 // intentionally left as none to default to user@host when printing.
                 name: None,
@@ -444,7 +413,7 @@ impl Configuration {
             prompt: Prompt {
                 file_to_display: None,
                 motd: None,
-                // NOTE: this will default to just printing normal stdout.
+                // NOTE: this will default to just printing the normal stdout color.
                 color: None,
             },
             system_information: SysInfo {

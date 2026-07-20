@@ -1,10 +1,10 @@
-pub mod deserialized;
 pub mod parse;
 pub mod settings;
+pub mod utilities;
 
 #[doc(hidden)]
 /// default constants.
-mod defaults {
+pub mod defaults {
     /// Default colors used throughout the program.
     pub mod colors {
         use colored::Color;
@@ -39,13 +39,17 @@ mod defaults {
         /// `Time`: 17:40:20 (05:40:20 `PM)`
         pub const DEFAULT_INFO_TEXT: Color = Color::Cyan;
         /// Default color used for the 12 hour clock in the Time blob.
+        /// Default Value: `Color::Blue`
         pub const DEFAULT_SECOND_CLOCK: Color = Color::Blue;
 
         /// Default color used when low memory usage.
+        /// Default Value: `Color::Green`
         pub const DEFAULT_MEMORY_USE_LOW: Color = Color::Green;
         /// Default color used when Medium memory usage.
+        /// Default Value: `Color::Yellow`
         pub const DEFAULT_MEMORY_USE_MEDIUM: Color = Color::Yellow;
         /// Default color used when High memory usage.
+        /// Default Value: `Color::Red`
         pub const DEFAULT_MEMORY_USE_HIGH: Color = Color::Red;
 
         /// Default color of the uptime time units.
@@ -53,19 +57,29 @@ mod defaults {
     }
     /// Default configuration options
     pub mod configuration {
+        /// The '=' in both
+        /// `= Welcome {} =`
+        /// and
+        /// `= System Information =`
         pub mod section_titles {
             /* default border chars. */
+            /// Default value: "="
             pub const DEFAULT_LEFT_BORDER: &str = "=";
+            /// Default value: "="
             pub const DEFAULT_RIGHT_BORDER: &str = "=";
         }
         pub mod intro {
             // Default settings for the introduction
             /// Default welcome message.
+            /// Default value: `"Welcome"`
             pub const DEFAULT_WELCOME: &str = "Welcome";
-            /// Show the welcome message by default: `true`
+            /// Show the welcome message by default?
+            /// Default value: `true`
             pub const DEFAULT_SHOW_WELCOME: bool = true;
         }
         pub mod message {
+            /// Show art by default?
+            /// Default value: `true`
             pub const DEFAULT_SHOW_MESSAGE: bool = true;
         }
 

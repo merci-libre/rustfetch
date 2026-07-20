@@ -1,14 +1,12 @@
-use coloring::ColorParser;
-
 use super::{
     defaults::{
         self,
         configuration::{XDG_CONFIG_DIRECTORY, XDG_CONFIG_FILENAME},
     },
-    deserialized::{self, DeserializedConfiguration},
     settings::{self, Configuration},
+    utilities,
 };
-use std::{env, fs, io, path::PathBuf};
+use std::{fs, io, path::PathBuf, process::exit};
 use toml;
 
 fn create_config(path: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
@@ -19,7 +17,12 @@ fn create_config(path: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-pub fn parse_config() -> Result<DeserializedConfiguration, &'static str> {
+#[cfg(debug_assertions)]
+pub fn mock_config() -> String {
+    return toml::to_string(&Configuration::create_default()).expect("bad value was serialized.");
+}
+
+pub fn parse_configuration() -> Result<Configuration, &'static str> {
     //! Reads and searches for the user's configuration file
     //! from $HOME/.config/shellrandomgreeter/config.toml
     //!
@@ -27,29 +30,35 @@ pub fn parse_config() -> Result<DeserializedConfiguration, &'static str> {
     //! the program will create an empty config file.
 
     // try and find get the user's home directory.
-    let find_home_dir = match env::home_dir() {
-        Some(v) => v,
-        None => return Err("Cannot determine path to the user's home directory."),
-    }
-    .into_os_string();
-    let home = match find_home_dir.into_string() {
+    let config_directory = match utilities::get_config_directory_path() {
         Ok(v) => v,
-        Err(_) => return Err("Could not convert some characters into valid Unicode."),
+        Err(e) => {
+            eprintln!("{e}");
+            exit(1)
+        }
     };
-    let config_path = PathBuf::from(format!(
-        "{home}/{XDG_CONFIG_DIRECTORY}/{XDG_CONFIG_FILENAME}"
-    ));
+    if !PathBuf::from(&config_directory).exists() {
+        match utilities::make_config_directory() {
+            Ok(_) => (),
+            Err(e) => {
+                eprintln!("{e}");
+                exit(1)
+            }
+        }
+    }
 
-    let initial_config = match fs::read(&config_path) {
+    let config_file_path = PathBuf::from(format!("{config_directory}/{XDG_CONFIG_FILENAME}"));
+
+    let initial_config = match fs::read(&config_file_path) {
         Ok(config) => config,
         Err(e) => match e.kind() {
             io::ErrorKind::PermissionDenied => return Err("The file lacks permission to be read."),
             io::ErrorKind::NotFound => {
                 // if the file doesn't exist create the config file, and attempt to reparse it.
-                if create_config(&config_path).is_err() {
+                if create_config(&config_file_path).is_err() {
                     return Err("Cannot create the config file.");
                 }
-                let reparsed = parse_config();
+                let reparsed = parse_configuration();
                 if reparsed.is_err() {
                     return Err("Failed to parse the configuration");
                 } else {
@@ -62,38 +71,12 @@ pub fn parse_config() -> Result<DeserializedConfiguration, &'static str> {
             }
         },
     };
-    let cfg: Configuration = match toml::from_slice(initial_config.as_slice()) {
+    let config: Configuration = match toml::from_slice(initial_config.as_slice()) {
         Ok(v) => v,
         Err(e) => panic!("Toml parsing panicked with error: {e}"),
     };
-    // reference counting doesn't work here..
-    // cloning is also bad...
-    //
-    let configuration = cfg.as_rc();
-    let title_settings = configuration.section_titles().clone();
-    let intro_settings = configuration.intro().clone();
-    let prompt_settings = configuration.prompt().clone();
-    let sys_info_settings = configuration.system_information().clone();
 
-    let deserialized = DeserializedConfiguration {
-        title: deserialized::Title {
-            settings: title_settings,
-            colors: configuration.section_titles.parse_colors(),
-        },
-        intro: deserialized::Intro {
-            settings: intro_settings,
-            colors: configuration.intro.parse_colors(),
-        },
-        prompt: deserialized::Prompt {
-            settings: prompt_settings,
-            colors: configuration.prompt.parse_colors(),
-        },
-        sys_info: deserialized::SysInfo {
-            settings: sys_info_settings,
-            colors: configuration.system_information.parse_colors(),
-        },
-    };
-    Ok(deserialized)
+    Ok(config)
 }
 
 /// This is the deserializer for colors in parsed configurations.
@@ -102,6 +85,7 @@ pub mod coloring {
     use super::defaults;
     use super::settings;
     use colored::Color;
+    use std::rc::Rc;
 
     fn parse_color<T: ToString>(color: T, default: Color) -> Color {
         //! parses the color from a string into a custom color.
@@ -110,16 +94,16 @@ pub mod coloring {
         // we actually have to append it first in order for Color:from(&str)
         // to work.
 
-        let color_param: String;
+        let color_param: Rc<String>;
         if color.to_string().to_lowercase().as_str() != "yellow"
             || color.to_string().to_lowercase().as_str() != "purple"
         {
             color_param = match color.to_string().len() {
-                6 => format!("#{}", color.to_string()),
-                _ => color.to_string(),
+                6 => Rc::new(format!("#{}", color.to_string())),
+                _ => Rc::new(color.to_string()),
             };
         } else {
-            color_param = color.to_string().to_lowercase();
+            color_param = Rc::new(color.to_string().to_lowercase());
         }
 
         let mut color_to_return = Color::from(color_param.as_str());
@@ -147,7 +131,7 @@ pub mod coloring {
 
     #[derive(Clone, Debug)]
     pub struct PromptColors {
-        pub text: Option<Color>,
+        pub text: Color,
     }
 
     #[derive(Clone, Copy, Debug)]
@@ -162,14 +146,15 @@ pub mod coloring {
     }
 
     /// Associated Type used to parse the colors of each configuration.
-    pub trait ColorParser {
+    pub trait ColorParser<T> {
         type ColorStruct;
 
         /// Parses the colors on each type.
         fn parse_colors(&self) -> Self::ColorStruct;
     }
-    impl ColorParser for settings::SectionTitles {
+    impl<T> ColorParser<T> for settings::SectionTitles {
         type ColorStruct = TitleColors;
+
         fn parse_colors(&self) -> TitleColors {
             let bg_color = match self.background_color() {
                 Some(color) => parse_color(color, defaults::colors::DEFAULT_BACKGROUND),
@@ -192,7 +177,7 @@ pub mod coloring {
         }
     }
 
-    impl ColorParser for settings::IntroMessage {
+    impl<T> ColorParser<T> for settings::IntroMessage {
         type ColorStruct = IntroColors;
         fn parse_colors(&self) -> IntroColors {
             let username_color = match self.username_color() {
@@ -214,7 +199,7 @@ pub mod coloring {
             }
         }
     }
-    impl ColorParser for settings::SysInfo {
+    impl<T> ColorParser<T> for settings::SysInfo {
         type ColorStruct = SysInfoColors;
         fn parse_colors(&self) -> SysInfoColors {
             let info_text_color = match self.info_text_color() {
@@ -239,12 +224,12 @@ pub mod coloring {
             }
         }
     }
-    impl ColorParser for settings::Prompt {
+    impl<T> ColorParser<T> for settings::Prompt {
         type ColorStruct = PromptColors;
         fn parse_colors(&self) -> Self::ColorStruct {
             let text_color = match self.text_color() {
-                Some(color) => Some(parse_color(color, Color::White)),
-                None => None,
+                Some(color) => parse_color(color, Color::White),
+                None => defaults::colors::DEFAULT_TEXT,
             };
             PromptColors { text: text_color }
         }
