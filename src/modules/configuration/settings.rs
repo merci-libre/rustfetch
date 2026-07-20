@@ -17,7 +17,6 @@ this is a prompt from a text file in ~/.config/shellrandomgreeter/prompts/{x} <-
 [ System information ] <- SystemInformation + Header
 Date: dd of mm, yyyy
 Time: hh:mm:ss (hh:mm:ss AM/PM) # 12 hour format
-
 CPU Model: {cpu}
 Logical Cores: {cpu core count}
 Kernel: {Kernel name and version}->
@@ -30,15 +29,7 @@ Uptime: {days} days {hours} hours {minutes} minutes {seconds}
 * NOTE:
 * - all defaults (including colors) are defined in the mod.rs file.
 * - all default boolean values will return `true` for their enumerations.
-* - please read the section below...
-*
-* [ For the sake of my sanity...]
-* Some parts of the parsing occurs in ./parse.rs or in ../shellrandomgreeter/prompt.rs,
-* any thing involved with color will be deserialized in parse.rs, anything text formatting
-* related will be resolved in ../shellrandomgreeter/prompt.rs. It just makes the most sense to
-* organize it this way.
-*
-* Unless you can find a better way of handling them-- they are off limits :_)
+* - color parsing occurs in parse.rs as it's own module, not in this file.
 */
 
 /// Sets the colors of the title for each section.
@@ -101,7 +92,7 @@ pub struct IntroMessage {
 }
 impl IntroMessage {
     pub fn section_title_options(&self) -> &SectionTitles {
-        return &self.section_title;
+        &self.section_title
     }
     pub fn custom_welcome(&self) -> &str {
         //! returns the custom welcome string set by the user inside of their config file.
@@ -193,6 +184,8 @@ pub enum ShowMemory {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct SysInfo {
+    /// Section title
+    section_title: SectionTitles,
     /// customizes the title (default="System Information").
     custom_title: Option<String>,
 
@@ -218,6 +211,10 @@ pub struct SysInfo {
 }
 
 impl SysInfo {
+    pub fn section_title_options(&self) -> &SectionTitles {
+        //! get the section title information.
+        &self.section_title
+    }
     pub fn info_text_color(&self) -> &Option<String> {
         //! returns the color for the titles defined by the user.
         //! i.e.:
@@ -328,6 +325,7 @@ pub struct Show {
     show_message: Option<bool>,            // message
     show_system_information: Option<bool>, // sysinfo
 }
+
 impl Show {
     pub fn show_welcome(&self) -> bool {
         //! returns whether or not the user wants to show the welcome message
@@ -376,13 +374,6 @@ pub struct Configuration {
     pub show: Show,
 }
 impl Configuration {
-    pub fn prompts_directory(self) -> String {
-        match self.prompts_directory {
-            Some(v) => v,
-            None => format!("{XDG_CONFIG_DIRECTORY}/{PROMPTS_DIRECTORY}"),
-        }
-    }
-
     pub fn create_default() -> Configuration {
         //! Creates the default configuration file.
         // NOTE: Default colors are defined inside of ./colors.rs, and not used here.
@@ -401,7 +392,7 @@ impl Configuration {
             prompts_directory: Some(format!("{XDG_CONFIG_DIRECTORY}/{PROMPTS_DIRECTORY}")),
             section_titles: default_section_title.clone(),
             intro: IntroMessage {
-                section_title: default_section_title,
+                section_title: default_section_title.clone(),
                 custom_welcome: Some(DEFAULT_WELCOME.to_string()),
                 // intentionally left as none to default to user@host when printing.
                 name: None,
@@ -417,6 +408,7 @@ impl Configuration {
                 color: None,
             },
             system_information: SysInfo {
+                section_title: default_section_title,
                 custom_title: Some(DEFAULT_SYS_TITLE.to_string()),
                 info_text_color: None,
                 sub_clock_color: None,

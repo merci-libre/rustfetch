@@ -105,7 +105,7 @@ pub mod defaults {
 
         /* config file defaults*/
         ///Default configuration directory
-        pub const XDG_CONFIG_DIRECTORY: &str = ".config/shellrandomgreeter";
+        pub const XDG_CONFIG_DIRECTORY: &str = env!("CONFIG_DIRECTORY");
         ///Default configuration file name.
         pub const XDG_CONFIG_FILENAME: &str = "config.toml";
         ///Default Prompt directory

@@ -1,8 +1,5 @@
 use super::{
-    defaults::{
-        self,
-        configuration::{XDG_CONFIG_DIRECTORY, XDG_CONFIG_FILENAME},
-    },
+    defaults::{self, configuration::XDG_CONFIG_FILENAME},
     settings::{self, Configuration},
     utilities,
 };
@@ -15,11 +12,6 @@ fn create_config(path: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let config = toml::to_string(&Configuration::create_default())?;
     fs::write(path, config)?;
     Ok(())
-}
-
-#[cfg(debug_assertions)]
-pub fn mock_config() -> String {
-    return toml::to_string(&Configuration::create_default()).expect("bad value was serialized.");
 }
 
 pub fn parse_configuration() -> Result<Configuration, &'static str> {
@@ -58,13 +50,15 @@ pub fn parse_configuration() -> Result<Configuration, &'static str> {
                 if create_config(&config_file_path).is_err() {
                     return Err("Cannot create the config file.");
                 }
-                let reparsed = parse_configuration();
-                if reparsed.is_err() {
-                    return Err("Failed to parse the configuration");
-                } else {
-                    // safe to call unwrap.
-                    return Ok(reparsed.unwrap());
-                }
+                match parse_configuration() {
+                    Ok(v) => return Ok(v),
+                    Err(e) => {
+                        eprintln!(
+                            "Failed to reparse the configuration, rust returned the error:\n {e}"
+                        );
+                        return Err(e);
+                    }
+                };
             }
             _ => {
                 panic!("file could not be read for the following reason: {e}")
@@ -110,7 +104,7 @@ pub mod coloring {
         if color_to_return == Color::White && color_param.as_str() != "white" {
             color_to_return = default;
         }
-        return color_to_return;
+        color_to_return
     }
 
     /// Below are converted structs that are used to access the colors for each element inside of
@@ -146,13 +140,13 @@ pub mod coloring {
     }
 
     /// Associated Type used to parse the colors of each configuration.
-    pub trait ColorParser<T> {
+    pub trait ColorParser {
         type ColorStruct;
 
         /// Parses the colors on each type.
         fn parse_colors(&self) -> Self::ColorStruct;
     }
-    impl<T> ColorParser<T> for settings::SectionTitles {
+    impl ColorParser for settings::SectionTitles {
         type ColorStruct = TitleColors;
 
         fn parse_colors(&self) -> TitleColors {
@@ -177,7 +171,7 @@ pub mod coloring {
         }
     }
 
-    impl<T> ColorParser<T> for settings::IntroMessage {
+    impl ColorParser for settings::IntroMessage {
         type ColorStruct = IntroColors;
         fn parse_colors(&self) -> IntroColors {
             let username_color = match self.username_color() {
@@ -199,7 +193,7 @@ pub mod coloring {
             }
         }
     }
-    impl<T> ColorParser<T> for settings::SysInfo {
+    impl ColorParser for settings::SysInfo {
         type ColorStruct = SysInfoColors;
         fn parse_colors(&self) -> SysInfoColors {
             let info_text_color = match self.info_text_color() {
@@ -224,7 +218,7 @@ pub mod coloring {
             }
         }
     }
-    impl<T> ColorParser<T> for settings::Prompt {
+    impl ColorParser for settings::Prompt {
         type ColorStruct = PromptColors;
         fn parse_colors(&self) -> Self::ColorStruct {
             let text_color = match self.text_color() {
@@ -234,4 +228,16 @@ pub mod coloring {
             PromptColors { text: text_color }
         }
     }
+}
+
+// debugging code section
+/*
+* NOTE:
+* The section below is to be used as part of the debug build to check toml serialization.
+* I haven't written any tests yet for the configuration part of the project, but if I did,
+* they'd come down here
+*/
+#[cfg(debug_assertions)]
+fn mock_config() -> String {
+    return toml::to_string(&Configuration::create_default()).expect("bad value was serialized.");
 }
