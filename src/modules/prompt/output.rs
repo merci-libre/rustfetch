@@ -428,7 +428,7 @@ fn handle_memory(display_setting:&ShowMemory, system:&System ,colors:SysInfoColo
         ShowMemory::Total=> panic!("This should have already returned in an earlier statement in this function.")
     };
     
-    SysEntry::new("Memory", memory)
+    SysEntry::new("Memory:", memory)
 }
 
 fn handle_uptime(colors:SysInfoColors)-> SysEntry{
