@@ -24,7 +24,7 @@ honestly I wanted to add in the first release. On top
 of school and my other projects (primarily genpass, and
 my blog), it took a while to get this out.
 
-At the time of writing I have yet to finish writing the documentation
+At the time of writing I have yet to finish writing
 the documentation and the build script for the project.
 Still a lot to go, but hey-- as long as I can get to the
 finish line I'll be happy.
