@@ -11,11 +11,6 @@ fn main() {
     */
 
     /* TODO:
-       [Main]
-        - setup main logic
-        - do error handling
-    */
-    /* TODO:
        [Repo]
         - write documentation in readme.
         - create the wiki page.
