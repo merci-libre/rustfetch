@@ -10,7 +10,7 @@ use crate::modules::{configuration::{
     self, defaults,
     parse::coloring::{ColorParser, IntroColors, SysInfoColors},
     settings::{
-        self, ClockSettings, ShowMemory},
+        self, ClockSettings, Configuration, ShowMemory},
 }, prompt::systemclock::Uptime};
 
 use super::systemclock;
@@ -154,15 +154,15 @@ fn convert_file_to_string(path: PathBuf) -> String {
     }
 }
 
-fn get_random_file() -> String {
+fn get_random_file(prompt_path:String) -> String {
     //! gets a random file from the default directory.
     //! What it essentially does is create a heap allocated mapping
     //! of each file by mapping each file to an index and then picking
     //! one to print by random. Should the
     let config_dir = configuration::utilities::get_config_directory_path().unwrap();
     let prompts_dir = format!(
-        "{config_dir}/{}",
-        defaults::configuration::PROMPTS_DIRECTORY
+        "{config_dir}/{prompt_path}",
+        
     );
     let file_at_path = PathBuf::from(&prompts_dir);
 
@@ -210,7 +210,7 @@ impl MessagePrompt for settings::Prompt {
         // in place of the randomly selected (None) option.
         match self.file_to_display() {
             Some(prechosen_file) => convert_file_to_string(prechosen_file.into()),
-            None => get_random_file(),
+            None => get_random_file(self.prompts_directory()),
         }
     }
 }
