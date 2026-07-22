@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use super::defaults::{
     self,
     configuration::{intro::*, message::*, section_titles::*, sysinfo::*, *},
@@ -128,6 +130,8 @@ impl IntroMessage {
 /// Allows the user to customize the default prompt settings.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Prompt {
+    /// location of the prompts directory.
+    prompts_directory: Option<String>,
     /// allows the user to choose a file by name
     file_to_display: Option<String>,
     /// create a static string to display rather than a file:
@@ -140,6 +144,13 @@ pub struct Prompt {
 impl Prompt {
     // NOTE:
     // these are handled separately inside of the printing section inside of ../shellrandomgreeter/prompt.rs
+    pub fn prompts_directory(&self) -> String {
+        //! returns the location of the custom prompt directory
+        match &self.prompts_directory {
+            None => PROMPTS_DIRECTORY.to_string(),
+            Some(v) => v.clone(),
+        }
+    }
     pub fn file_to_display(&self) -> &Option<String> {
         //! returns the path of the file to display that the user set in their configuration file.
         &self.file_to_display
@@ -359,11 +370,7 @@ impl Show {
 /// - show: -> options to omit certain features
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Configuration {
-    /// location of the prompts directory.
-    pub prompts_directory: Option<String>,
     /* settings per section */
-    /// section title settings
-    pub section_titles: SectionTitles,
     /// Top 'welcome' message.
     pub intro: IntroMessage,
     /// Ascii art/prompt settings
@@ -389,8 +396,6 @@ impl Configuration {
         };
 
         Configuration {
-            prompts_directory: Some(format!("{XDG_CONFIG_DIRECTORY}/{PROMPTS_DIRECTORY}")),
-            section_titles: default_section_title.clone(),
             intro: IntroMessage {
                 section_title: default_section_title.clone(),
                 custom_welcome: Some(DEFAULT_WELCOME.to_string()),
@@ -402,6 +407,7 @@ impl Configuration {
                 username_color: None,
             },
             prompt: Prompt {
+                prompts_directory: Some(PROMPTS_DIRECTORY.into()),
                 file_to_display: None,
                 motd: None,
                 // NOTE: this will default to just printing the normal stdout color.
