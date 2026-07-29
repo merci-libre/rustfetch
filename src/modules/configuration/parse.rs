@@ -84,24 +84,24 @@ pub mod coloring {
     fn parse_color<T: ToString>(color: T, default: Color) -> Color {
         //! parses the color from a string into a custom color.
 
-        // since we can't actually use the # character in a toml string,
-        // we actually have to append it first in order for Color:from(&str)
-        // to work.
-
-        let color_param: Rc<String>;
-        if color.to_string().to_lowercase().as_str() != "yellow"
-            || color.to_string().to_lowercase().as_str() != "purple"
+        // appends the hashtag to the beginning of a string to avoid issues with parsing.
+        let parsed_color: Rc<String> = if color.to_string().to_lowercase().as_str() != "yellow"
+            && color.to_string().to_lowercase().as_str() != "purple"
         {
-            color_param = match color.to_string().len() {
-                6 => Rc::new(format!("#{}", color.to_string())),
+            match color.to_string().len() {
+                6 => {
+                    let output = format!("#{}", color.to_string());
+                    dbg!(&output);
+                    Rc::new(output)
+                }
                 _ => Rc::new(color.to_string()),
-            };
+            }
         } else {
-            color_param = Rc::new(color.to_string().to_lowercase());
-        }
-
-        let mut color_to_return = Color::from(color_param.as_str());
-        if color_to_return == Color::White && color_param.as_str() != "white" {
+            Rc::new(color.to_string().to_lowercase())
+        };
+        let mut color_to_return = Color::from(parsed_color.as_str());
+        // use a default text color if color white is not to be used.
+        if color_to_return == Color::White && parsed_color.as_str() != "white" {
             color_to_return = default;
         }
         color_to_return
