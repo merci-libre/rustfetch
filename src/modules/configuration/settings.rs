@@ -1,5 +1,3 @@
-use std::ops::Deref;
-
 use super::defaults::{
     self,
     configuration::{intro::*, message::*, section_titles::*, sysinfo::*, *},
