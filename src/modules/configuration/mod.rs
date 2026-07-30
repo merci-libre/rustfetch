@@ -112,3 +112,124 @@ pub mod defaults {
         pub const PROMPTS_DIRECTORY: &str = "prompts";
     }
 }
+
+// integration tests
+/*
+* NOTE:
+* The section below is to be used as part of the debug build to check toml serialization.
+* I haven't written any tests yet for the configuration part of the project, but if I did,
+* they'd come down here
+*/
+#[cfg(debug_assertions)]
+mod tests {
+    #[allow(unused_imports)]
+    use super::*;
+    #[allow(unused_imports)]
+    use crate::modules::configuration::settings::Configuration;
+    /// these tests will be checked at build time as well.
+    #[test]
+    fn integration_test_access_intro_methods() {
+        let config = Configuration::create_default();
+        assert_eq!(
+            config.intro.custom_welcome(),
+            defaults::configuration::intro::DEFAULT_WELCOME
+        );
+        // this by default would be checked when outputting
+        // the print statements, the None type indicates that
+        // the field in the toml file was empty or not provided.
+        assert_eq!(
+            config.intro.name(),
+            &None,
+            "Failed to access the name field of intro from the defined method"
+        );
+        assert_eq!(config.intro.username_color(), &None,);
+        assert_eq!(config.intro.at_sign_color(), &None);
+        assert_eq!(config.intro.hostname_color(), &None);
+    }
+
+    #[test]
+    fn integration_test_access_prompt_methods() {
+        let config = Configuration::create_default();
+
+        assert_eq!(
+            config.prompt.prompts_directory(),
+            defaults::configuration::PROMPTS_DIRECTORY,
+            "Failed to access the prompt field from the defined methods.
+                \nEnsure that the returned string is not the absolute path but the substring
+                \nthat would normally be it's own directory inside of the user's XDG configuration directory."
+        );
+        assert_eq!(
+            config.prompt.motd(),
+            &None,
+            "Failed to access the motd field from the defined method."
+        );
+        assert_eq!(
+            config.prompt.file_to_display(),
+            &None,
+            "failed to access the file display method."
+        );
+        assert_eq!(
+            config.prompt.text_color(),
+            &None,
+            "failed to access the text color method."
+        )
+    }
+    #[test]
+    fn integration_test_access_sysinfo_methods() {
+        let config = Configuration::create_default();
+        // why i didn't do this before, idk.
+        let v = config.system_information;
+        const EMPTY: &Option<String> = &None;
+
+        assert_eq!(
+            v.info_text_color(),
+            EMPTY,
+            "failed to get the correct text color value"
+        );
+        assert_eq!(
+            v.info_text_color(),
+            EMPTY,
+            "failed to get the correct text color"
+        );
+        assert_eq!(v.sub_clock_color(), EMPTY);
+        assert_eq!(
+            v.custom_title(),
+            defaults::configuration::sysinfo::DEFAULT_SYS_TITLE
+        );
+        assert_eq!(
+            v.show_date(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_DATE
+        );
+        assert_eq!(
+            v.show_time(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_TIME
+        );
+        assert_eq!(
+            v.show_kernel(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_KERNEL
+        );
+        assert_eq!(
+            v.show_cpu(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_CPU
+        );
+        assert_eq!(
+            v.show_cores(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_CORES
+        );
+        assert_eq!(
+            v.show_memory(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_MEMORY
+        );
+        //
+        use settings::ShowMemory;
+        // this value is not included in the rest of the other defaults since this
+        // is a one-time check, and is handled inside of the method itself.
+        // we need to use this call here in order to check that it had parsed
+        // itself correctly.
+        assert_eq!(v.show_mem_info(), ShowMemory::All);
+        assert_eq!(
+            v.show_uptime(),
+            defaults::configuration::sysinfo::DEFAULT_SHOW_UPTIME
+        );
+    }
+}
