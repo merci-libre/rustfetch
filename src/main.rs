@@ -16,7 +16,8 @@ fn main() {
         - create the wiki page.
         - organize a few more things.
     */
-    let parsed_configuration = match configuration::parse::parse_configuration() {
+    let xdg_path = configuration::parse::read_from_xdg_conf();
+    let parsed_configuration = match configuration::parse::parse_configuration(xdg_path) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("failed to parse the configuration file.\nReceived reason:\n\n {e}");
