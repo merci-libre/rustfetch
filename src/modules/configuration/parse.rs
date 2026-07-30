@@ -13,15 +13,12 @@ fn create_config(path: &PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     fs::write(path, config)?;
     Ok(())
 }
-
-pub fn parse_configuration() -> Result<Configuration, &'static str> {
+pub fn read_from_xdg_conf() -> PathBuf {
     //! Reads and searches for the user's configuration file
     //! from $HOME/.config/shellrandomgreeter/config.toml
     //!
     //! If rustfetch cannot determine the real location of this file,
     //! the program will create an empty config file.
-
-    // try and find get the user's home directory.
     let config_directory = match utilities::get_config_directory_path() {
         Ok(v) => v,
         Err(e) => {
@@ -38,20 +35,27 @@ pub fn parse_configuration() -> Result<Configuration, &'static str> {
             }
         }
     }
+    PathBuf::from(format!("{config_directory}/{XDG_CONFIG_FILENAME}"))
+}
 
-    let config_file_path: PathBuf =
-        PathBuf::from(format!("{config_directory}/{XDG_CONFIG_FILENAME}"));
+pub fn parse_configuration(config: PathBuf) -> Result<Configuration, &'static str> {
+    //! parses the provided file as a configuration file for the program.
+    //! The return struct from this function essentially acts as the API
+    //! for the rest of the program. You can use all the methods from this
+    //! struct alone.
 
-    let initial_config = match fs::read(&config_file_path) {
+    // try and find get the user's home directory.
+
+    let initial_config = match fs::read(&config) {
         Ok(config) => config,
         Err(e) => match e.kind() {
             io::ErrorKind::PermissionDenied => return Err("The file lacks permission to be read."),
             io::ErrorKind::NotFound => {
                 // if the file doesn't exist create the config file, and attempt to reparse it.
-                if create_config(&config_file_path).is_err() {
+                if create_config(&config).is_err() {
                     return Err("Cannot create the config file.");
                 }
-                match parse_configuration() {
+                match parse_configuration(config) {
                     Ok(v) => return Ok(v),
                     Err(e) => {
                         eprintln!(
@@ -66,12 +70,12 @@ pub fn parse_configuration() -> Result<Configuration, &'static str> {
             }
         },
     };
-    let config: Configuration = match toml::from_slice(initial_config.as_slice()) {
+    let parsed_config: Configuration = match toml::from_slice(initial_config.as_slice()) {
         Ok(v) => v,
         Err(e) => panic!("Toml parsing panicked with error: {e}"),
     };
 
-    Ok(config)
+    Ok(parsed_config)
 }
 
 /// This is the deserializer for colors in parsed configurations.
@@ -228,25 +232,5 @@ pub mod coloring {
             };
             PromptColors { text: text_color }
         }
-    }
-}
-
-// debugging code section
-/*
-* NOTE:
-* The section below is to be used as part of the debug build to check toml serialization.
-* I haven't written any tests yet for the configuration part of the project, but if I did,
-* they'd come down here
-*/
-#[cfg(debug_assertions)]
-mod tests {
-    use super::*;
-    fn mock_config() -> String {
-        toml::to_string(&Configuration::create_default()).expect("bad value was serialized.")
-    }
-    #[test]
-    fn test_access_methods_from_parse() {
-        let c = mock_config();
-        parse_configuration()
     }
 }
