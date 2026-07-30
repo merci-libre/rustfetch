@@ -19,9 +19,9 @@ pub mod defaults {
         pub const DEFAULT_TITLE_BORDER_COLOR: Color = Color::Yellow;
 
         /* intro */
-        pub const DEFAULT_USERNAME: Color = Color::Yellow;
-        pub const DEFAULT_AT_SIGN: Color = Color::Yellow;
-        pub const DEFAULT_HOSTNAME: Color = Color::Yellow;
+        pub const DEFAULT_USERNAME: Color = Color::Blue;
+        pub const DEFAULT_AT_SIGN: Color = Color::Blue;
+        pub const DEFAULT_HOSTNAME: Color = Color::Blue;
 
         /*  general text. */
         pub const DEFAULT_TEXT: Color = Color::White;
