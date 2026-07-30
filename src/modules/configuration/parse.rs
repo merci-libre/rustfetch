@@ -39,7 +39,8 @@ pub fn parse_configuration() -> Result<Configuration, &'static str> {
         }
     }
 
-    let config_file_path = PathBuf::from(format!("{config_directory}/{XDG_CONFIG_FILENAME}"));
+    let config_file_path: PathBuf =
+        PathBuf::from(format!("{config_directory}/{XDG_CONFIG_FILENAME}"));
 
     let initial_config = match fs::read(&config_file_path) {
         Ok(config) => config,
@@ -87,11 +88,11 @@ pub mod coloring {
         // appends the hashtag to the beginning of a string to avoid issues with parsing.
         let parsed_color: Rc<String> = if color.to_string().to_lowercase().as_str() != "yellow"
             && color.to_string().to_lowercase().as_str() != "purple"
+            && color.to_string().to_lowercase().as_str() != "orange"
         {
             match color.to_string().len() {
                 6 => {
                     let output = format!("#{}", color.to_string());
-                    dbg!(&output);
                     Rc::new(output)
                 }
                 _ => Rc::new(color.to_string()),
@@ -238,6 +239,14 @@ pub mod coloring {
 * they'd come down here
 */
 #[cfg(debug_assertions)]
-fn mock_config() -> String {
-    return toml::to_string(&Configuration::create_default()).expect("bad value was serialized.");
+mod tests {
+    use super::*;
+    fn mock_config() -> String {
+        toml::to_string(&Configuration::create_default()).expect("bad value was serialized.")
+    }
+    #[test]
+    fn test_access_methods_from_parse() {
+        let c = mock_config();
+        parse_configuration()
+    }
 }
