@@ -7,10 +7,10 @@ use std::{
 };
 
 use crate::modules::{configuration::{
-    self, defaults,
+    self,
     parse::coloring::{ColorParser, IntroColors, SysInfoColors},
     settings::{
-        self, ClockSettings, Configuration, ShowMemory},
+        self, ClockSettings, ShowMemory},
 }, prompt::systemclock::Uptime};
 
 use super::systemclock;
