@@ -223,4 +223,4 @@ finish line I'll be happy.
 
 Granted, this version was a recreation of an already existing binary that
 I had made and installed for the previous version that I never released
-publicly. So that made things a little bit easiert 
+publicly. So that made things a little bit easier LOL.
