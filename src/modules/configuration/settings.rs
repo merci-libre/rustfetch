@@ -305,8 +305,14 @@ impl SysInfo {
         }
     }
     pub fn show_mem_info(&self) -> ShowMemory {
+        //! Accessor method for `.memory_info_format`
         //! returns whether or not the user wants to show all the available
         //! memory information or just relative information.
+        //!
+        //! possible return values:
+        //! ShowMemory::All
+        //! ShowMemory::Minimal
+        //! ShowMemory::Total
         match &self.memory_info_format {
             Some(v) => match v.to_lowercase().as_str() {
                 "all" => ShowMemory::All,
