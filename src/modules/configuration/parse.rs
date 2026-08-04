@@ -234,3 +234,30 @@ pub mod coloring {
         }
     }
 }
+#[cfg(debug_assertions)]
+mod tests {
+    use super::*;
+    #[allow(unused_imports)]
+    use coloring::*;
+    /*unit testing*/
+    #[test]
+    fn unit_test_parsing() {
+        let config = Configuration::create_default();
+        /* begin tests */
+        //sysinfo colors
+        let colors = config.system_information.parse_colors();
+        let x = std::any::type_name::<SysInfoColors>();
+        let y = std::any::type_name_of_val(&colors);
+        assert_eq!(x, y, "Error when parsing System information colors");
+        //system colors
+        let colors = config.prompt.parse_colors();
+        let x = std::any::type_name::<PromptColors>();
+        let y = std::any::type_name_of_val(&colors);
+        assert_eq!(x, y, "Error when parsing the intro colors");
+        //intro colors
+        let colors = config.intro.parse_colors();
+        let x = std::any::type_name::<IntroColors>();
+        let y = std::any::type_name_of_val(&colors);
+        assert_eq!(x, y, "Error when parsing the intro colors");
+    }
+}
