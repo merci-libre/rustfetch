@@ -196,18 +196,14 @@ fn get_random_file(prompt_path:String) -> String {
     // index mapping
     let init_directory_map:Vec<DirEntry> = directory.filter_map(|file| file.ok()).collect();
     let boxed=init_directory_map.into_boxed_slice();
-
     let files_in_dir = boxed.len();
     let max_range = 0..files_in_dir;
-
     let index= rand::random_range(max_range);
-    
     let file_chosen=&boxed[index].path();
     convert_file_to_string(file_chosen.clone())
 }
 
 /* prompt */
-
 impl MessagePrompt for settings::Prompt {
     fn string(self) -> String {
         let colors = self.parse_colors();
@@ -219,22 +215,19 @@ impl MessagePrompt for settings::Prompt {
         // the function should automatically display that file
         // in place of the randomly selected (None) option.
         match self.file_to_display() {
-            Some(prechosen_file) => convert_file_to_string(prechosen_file.into()),
-            None => get_random_file(self.prompts_directory()),
+            Some(prechosen_file) => convert_file_to_string(prechosen_file.into())
+                .color(colors.text)
+                .to_string(),
+            None => get_random_file(
+                self.prompts_directory()
+            )
+            .color(colors.text)
+            .to_string(),
         }
     }
 }
 
-
 /*System information*/
-
-
-
-
-
-
-
-
 #[derive(Clone, Debug)]
 struct SysEntry{
     pub title: &'static str,
