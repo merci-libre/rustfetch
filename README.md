@@ -15,7 +15,7 @@ inside of [Cargo.toml](./Cargo.toml) to  a lower version:
 ```toml
 sysinfo = "0.33.1"
 ``` 
-> Which will use support `rustc` <= 1.74
+> Which will support (`rustc` <= 1.74).
 
 First clone the repository:
 ```sh
@@ -25,7 +25,7 @@ After cloning you can either build the project as is, or configure some `const` 
 change the location of where the configuration files will be stored. It should just be the path
 to the config that should be configurable, everything else is handled at runtime.
 
-If you want to skip this head to this [section](#compiling)
+If you want to skip this, head to this [section](#compiling)
 
 **Currently: there is only ONE compile-time defined variable:**  the location of where the 
 configuration files are searched and created. 
@@ -53,7 +53,7 @@ you can find the file in the default directory:
 ```
 By default some fields are already generated. Colors can be set from any keywords described from the list below:
 
-- black
+  - black
 - red
 - green
 - yellow
@@ -73,7 +73,7 @@ By default some fields are already generated. Colors can be set from any keyword
 which will use any of the 16 colors set for your terminal (if supported). You may also set the color 
 via hex code with using (#ffaf00).
 
-#### note
+#### note:
 > The terminal must support true colors in order to use hex colors. Some terminals may default to using
 the 8-color system if trying to set a hex color.
 
