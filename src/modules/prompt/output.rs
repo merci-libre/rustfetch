@@ -82,7 +82,7 @@ impl MessagePrompt for settings::IntroMessage {
 
         // returns based on whether there is a name defined in the configuration file or not.
         // otherwise, does the default: user@host!
-        match self.name() {
+        let string= match self.name() {
             Some(name) => format!(
                 "{} {} {} {}",
                 section_title_options
@@ -93,7 +93,7 @@ impl MessagePrompt for settings::IntroMessage {
                 section_title_options
                     .right_border()
                     .color(section_colors.borders)
-            ).on_color(section_colors.background).to_string(),
+            ),
 
             None => format!(
                 "{} {} {} {}\n",
@@ -105,14 +105,24 @@ impl MessagePrompt for settings::IntroMessage {
                 section_title_options
                     .right_border()
                     .color(section_colors.borders)
-            ).on_color(section_colors.background).to_string(),
+            ),
+        };
+        
+        match section_title_options.background_color(){
+            Some(v)=> if v.trim().to_lowercase().as_str() == "none" {
+                string
+            } else { 
+                string.on_color(section_colors.background).to_string()
+            },
+            &None=> string,
         }
+        
     }
 }
 /* prompt */
 
 /// Max file size in Bytes. Set to 204800 B (200 KiB)
-const MAX_FILE_SIZE: u64 = KIB_THRESHOLD * 200;
+const MAX_FILE_SIZE: u64 = 1024 * 200;
 fn convert_file_to_string(path: PathBuf) -> String {
     //! converts the input file over to a printable string
 
@@ -131,13 +141,13 @@ fn convert_file_to_string(path: PathBuf) -> String {
         }
     };
     // this might be configurable later, for now it's going to be a const.
-    let (max_unit, human_maxsize)= make_human_readable(MAX_FILE_SIZE);
+    let (max_unit, human_maxsize)= make_human_readable(MAX_FILE_SIZE as f64);
 
     let filesize= metadata.len();
-    let (filesize_unit, human_file_size)= make_human_readable(MAX_FILE_SIZE);
+    let (filesize_unit, human_file_size)= make_human_readable(MAX_FILE_SIZE as f64);
 
     if filesize > MAX_FILE_SIZE {
-        return format!("file ({pathstring}) is too large to display ({human_file_size} {filesize_unit}>{human_maxsize} {max_unit})");
+        return format!("file ({pathstring}) is too large to display ({human_file_size:.2} {filesize_unit}>{human_maxsize:.2} {max_unit})");
     };
     // now we can try and read the file...
     match fs::read_to_string(&path) {
@@ -328,10 +338,10 @@ fn handle_kernel()-> SysEntry{
 /* Memory Section. */
 
 // Memory constants
-const KIB_THRESHOLD:u64 = 1024; 
-const MIB_THRESHOLD:u64 = 1048576; 
-const GIB_THRESHOLD:u64 = 1073741824; 
-const TIB_THRESHOLD:u64 = 1099511627776;
+const KIB_THRESHOLD:f64 = 1024_f64;
+const MIB_THRESHOLD:f64 = 1048576_f64; 
+const GIB_THRESHOLD:f64 = 1073741824_f64; 
+const TIB_THRESHOLD:f64 = 1099511627776_f64;
 
 
 enum ConvertTo{
@@ -346,37 +356,6 @@ enum ConvertTo{
     /// Compress to TiB
     TiB,
 }
-fn make_human_readable(bytes:u64)->(String, f64){
-    //! condenses the bytes down to a human readable format.
-    //! Returns the Unit(<String>) and the bytes down to their
-    //! smallest factorable size. (<f64>) as a tuple. 
-    //!
-    //! i.e. (`unit`, `byte`)  => `("KiB", 200_f64)`
-    let (unit, conversion_equation)= match bytes{
-        0..KIB_THRESHOLD=> ("B", ConvertTo::None),
-        KIB_THRESHOLD..MIB_THRESHOLD=>("KiB",ConvertTo::KiB),
-        MIB_THRESHOLD..GIB_THRESHOLD=>("MiB",ConvertTo::MiB),
-        GIB_THRESHOLD..TIB_THRESHOLD=>("GiB", ConvertTo::GiB),
-        TIB_THRESHOLD..=u64::MAX => ("TiB", ConvertTo::TiB)
-    };
-
-
-    let conversionfactor=1024;
-    let unit = unit.to_string();
-
-    match conversion_equation{
-        // these should in theory all be safe to type cast into f64 as they all be small enough 
-        // to fit into a 64-bit float. 
-        ConvertTo::None=> (unit, bytes as f64),
-        ConvertTo::KiB=>  (unit, (bytes/conversionfactor) as f64),
-        ConvertTo::MiB=>  (unit, (bytes/conversionfactor.pow(2)) as f64),
-        ConvertTo::GiB=>  (unit, (bytes/conversionfactor.pow(3)) as f64),
-        ConvertTo::TiB=>  (unit, (bytes/conversionfactor.pow(4)) as f64),
-    }
-
-
-
-}
 
 fn memory_use_to_color(in_string: String, percent_use:f64, colors: SysInfoColors)-> String{
     //! Colors the memory based on the amount used
@@ -389,39 +368,66 @@ fn memory_use_to_color(in_string: String, percent_use:f64, colors: SysInfoColors
     };
     colorization.to_string()
 }
+fn make_human_readable(bytes:f64)->(String, f64){
+    //! condenses the bytes down to a human readable format.
+    //! Returns the Unit(<String>) and the bytes down to their
+    //! smallest factorable size. (<f64>) as a tuple. 
+    //!
+    //! i.e. (`unit`, `byte`)  => `("KiB", 200_f64)`
+    let (unit, conversion_equation)= match bytes{
+        0_f64..KIB_THRESHOLD=> ("B", ConvertTo::None),
+        KIB_THRESHOLD..MIB_THRESHOLD=>("KiB",ConvertTo::KiB),
+        MIB_THRESHOLD..GIB_THRESHOLD=>("MiB",ConvertTo::MiB),
+        GIB_THRESHOLD..TIB_THRESHOLD=>("GiB", ConvertTo::GiB),
+        TIB_THRESHOLD..=f64::MAX => ("TiB", ConvertTo::TiB),
+        _ => {
+            eprintln!("reached the maximum size");
+            exit(1)
+        }
+    };
+
+
+    let conversionfactor=1024_f64;
+    let unit = unit.to_string();
+
+    match conversion_equation{
+        // these should in theory all be safe to type cast into f64 as they all be small enough 
+        // to fit into a 64-bit float. 
+        ConvertTo::None=> (unit, bytes),
+        ConvertTo::KiB=>  (unit, bytes/conversionfactor),
+        ConvertTo::MiB=>  (unit, bytes/conversionfactor.powi(2)),
+        ConvertTo::GiB=>  (unit, bytes/conversionfactor.powi(3)),
+        ConvertTo::TiB=>  (unit, bytes/conversionfactor.powi(4)),
+    }
+}
 
 fn handle_memory(display_setting:&ShowMemory, system:&System ,colors:SysInfoColors)-> SysEntry {
     //! Handles the SysEntry for memory information.
-    
-
     // We want to make a quick bindings to field to get an accurate percent usage.
-    let total_binding=system.total_memory();
-    let used_binding=system.used_memory();
+    let total_binding=system.total_memory() as f64;
+    let used_binding=system.used_memory() as f64;
 
     let (units_total,mem_total) = make_human_readable(total_binding);
-    // handle a fast return preventing any further calculation from being done if the user
-    // only wants to show the total.
     if *display_setting == ShowMemory::Total{
-        return SysEntry::new("Memory", format!("{} {}", mem_total,units_total))
+        return SysEntry::new("Memory", format!("{:.2} {}", mem_total,units_total))
     }
-    let (units_used,mem_used) = make_human_readable(used_binding);
-    // this may need to be changed to calculate correctly.
-    let used_from_total =mem_total-mem_used;
+
     // if we have a memory error, its because of this line here.
     // but that shouldn't happen unless we have terabytes of RAM
     // ( : going to fix this eventually : )
-    // TODO: support terabytes of ram.
-    let pct:f64= used_binding as f64/total_binding as f64;
+    let (used_from_total_units, used_from_total) = make_human_readable(total_binding-used_binding);
+    let pct:f64= used_binding/total_binding;
 
     let memory= match display_setting{
-        ShowMemory::Minimal=>format!("{used_from_total} {units_used}/{mem_total} {units_total}"),
+        ShowMemory::Minimal=>format!("{used_from_total:.2} {used_from_total_units} available/{mem_total:.2} {units_total}"),
         ShowMemory::All=> {
             // we don't need to calculate the free unless we're showing all. 
-            let (units_free,mem_free):(String, f64) = make_human_readable(system.free_memory());
-            let free_string=format!("{mem_free} {units_free}");
+            let (units_free,mem_free):(String, f64) = make_human_readable(system.free_memory() as f64);
+            let free_string=format!("{mem_free:.2} {units_free}");
             let percentage_string=format!("{:.2}/100%", pct * 100_f64);
 
-            format!("{used_from_total} {units_used}/{mem_total} {units_total} ({}) => {} free",
+            format!("{used_from_total:.2} {used_from_total_units} available/{mem_total:.2} {units_total} ({}) => {} free",
+
             memory_use_to_color(percentage_string, pct, colors),
             memory_use_to_color(free_string, pct, colors)
         )}
@@ -456,6 +462,8 @@ fn handle_uptime(colors:SysInfoColors)-> SysEntry{
     SysEntry::new("Uptime:", uptime_string)
 
 }
+
+
 impl MessagePrompt for settings::SysInfo{
     fn string(self) -> String {
         let colors = self.parse_colors();
@@ -471,17 +479,11 @@ impl MessagePrompt for settings::SysInfo{
             self.custom_title().color(section_title_colors.text), 
             section_title.right_border().color(section_title_colors.borders)
         );
-
-
-        string.push_str(banner.on_color(section_title_colors.background).to_string().as_str());
-
-
-
-
-
-
-
-
+        
+        match section_title.background_color(){
+            Some(x)=> if x.trim().to_lowercase().as_str() == "none" {string.push_str(banner.as_str())} else { string.push_str(banner.on_color(section_title_colors.background).to_string().as_str())},
+            &None=> string.push_str(banner.as_str()),
+        }
 
         // get all necessary information.
         /* NOTE: currently we get ALL information relevant to time and date at once
