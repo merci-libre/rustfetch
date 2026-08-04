@@ -397,12 +397,13 @@ fn make_human_readable(bytes:f64)->(String, f64){
 fn handle_memory(display_setting:&ShowMemory, system:&System ,colors:SysInfoColors)-> SysEntry {
     //! Handles the SysEntry for memory information.
     // We want to make a quick bindings to field to get an accurate percent usage.
+    const TITLE:&str = "Memory:";
     let total_binding=system.total_memory() as f64;
     let used_binding=system.used_memory() as f64;
 
     let (units_total,mem_total) = make_human_readable(total_binding);
     if *display_setting == ShowMemory::Total{
-        return SysEntry::new("Memory", format!("{:.2} {}", mem_total,units_total))
+        return SysEntry::new(TITLE, format!("{:.2} {}", mem_total,units_total))
     }
 
     // if we have a memory error, its because of this line here.
@@ -412,7 +413,9 @@ fn handle_memory(display_setting:&ShowMemory, system:&System ,colors:SysInfoColo
     let pct:f64= used_binding/total_binding;
 
     let memory= match display_setting{
-        ShowMemory::Minimal=>format!("{used_from_total:.2} {used_from_total_units} available/{mem_total:.2} {units_total}"),
+        ShowMemory::Minimal=>{
+            format!("{used_from_total:.2} {used_from_total_units} available/{mem_total:.2} {units_total}")
+        },
         ShowMemory::All=> {
             // we don't need to calculate the free unless we're showing all. 
             let (units_free,mem_free):(String, f64) = make_human_readable(system.free_memory() as f64);
@@ -427,7 +430,7 @@ fn handle_memory(display_setting:&ShowMemory, system:&System ,colors:SysInfoColo
         ShowMemory::Total=> panic!("This should have already returned in an earlier statement in this function.")
     };
     
-    SysEntry::new("Memory:", memory)
+    SysEntry::new(TITLE, memory)
 }
 
 fn handle_uptime(colors:SysInfoColors)-> SysEntry{
