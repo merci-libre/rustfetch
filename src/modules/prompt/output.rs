@@ -197,6 +197,9 @@ fn get_random_file(prompt_path:String) -> String {
     let init_directory_map:Vec<DirEntry> = directory.filter_map(|file| file.ok()).collect();
     let boxed=init_directory_map.into_boxed_slice();
     let files_in_dir = boxed.len();
+    if files_in_dir == 0{
+        return format!("{} is empty!", prompts_dir)
+    };
     let max_range = 0..files_in_dir;
     let index= rand::random_range(max_range);
     let file_chosen=&boxed[index].path();
