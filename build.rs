@@ -7,16 +7,10 @@ use std::process::exit;
 /// (will create the directory inside of $HOME/.config if it doesn't exist.)
 const CONFIG_DIRECTORY: &str = ".config/shellrandomgreeter";
 
-const BIN_NAME: &str = env!("CARGO_PKG_NAME");
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-const AUTHOR: &str = env!("CARGO_PKG_AUTHORS");
-
 fn main() {
-    let info = format!("{BIN_NAME} v.{VERSION}");
     let home = match env::home_dir() {
         Some(v) => v,
         None => {
-            eprintln!("Failed to build {info}");
             exit(1);
         }
     }
@@ -29,11 +23,10 @@ fn main() {
         Ok(()) => (),
         Err(e) => match e.kind() {
             ErrorKind::PermissionDenied => {
-                eprintln!(
+                panic!(
                     "Lacked permissions to create the directory:\n{}",
-                    &absolute_config_path
+                    absolute_config_path
                 );
-                exit(1)
             }
             ErrorKind::AlreadyExists => {
                 eprintln!("The following path already exists:\n{absolute_config_path}");
@@ -43,7 +36,6 @@ fn main() {
         },
     }
 
-    eprintln!("building {info} by {AUTHOR}");
     // sets the compiler env.
     println!("cargo::rustc-env=CONFIG_DIRECTORY={}", CONFIG_DIRECTORY);
 }
