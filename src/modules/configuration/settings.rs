@@ -211,11 +211,11 @@ pub struct SysInfo {
     show_date: Option<bool>,
     show_time: Option<bool>,
     clock_format: Option<String>,
+    memory_info_format: Option<String>,
     show_kernel: Option<bool>,
     show_cpu: Option<bool>,
     show_cores: Option<bool>,
     show_memory: Option<bool>,
-    show_memory_information: Option<String>,
     show_uptime: Option<bool>,
 }
 
@@ -305,8 +305,9 @@ impl SysInfo {
         }
     }
     pub fn show_mem_info(&self) -> ShowMemory {
-        //! returns whether or not the user wants to show all the available .
-        match &self.show_memory_information {
+        //! returns whether or not the user wants to show all the available
+        //! memory information or just relative information.
+        match &self.memory_info_format {
             Some(v) => match v.to_lowercase().as_str() {
                 "all" => ShowMemory::All,
                 "min" | "minimal" => ShowMemory::Minimal,
@@ -381,10 +382,6 @@ pub struct Configuration {
 impl Configuration {
     pub fn create_default() -> Configuration {
         //! Creates the default configuration file.
-        // NOTE: Default colors are defined inside of ./colors.rs, and not used here.
-        // since the toml crate cannot serialize the structures from `colored`. So their
-        // place holder will be None. These are handled inside of parse.rs,
-        //
         let default_section_title = SectionTitles {
             text_color: None,
             background_color: None,
@@ -416,14 +413,14 @@ impl Configuration {
                 custom_title: Some(DEFAULT_SYS_TITLE.to_string()),
                 info_text_color: None,
                 sub_clock_color: None,
+                clock_format: Some(DEFAULT_CLOCK_FORMAT.to_string()),
+                memory_info_format: Some(DEFAULT_SHOW_MEM_INFO.to_string()),
                 show_date: Some(DEFAULT_SHOW_DATE),
                 show_time: Some(DEFAULT_SHOW_TIME),
-                clock_format: Some(DEFAULT_CLOCK_FORMAT.to_string()),
                 show_kernel: Some(DEFAULT_SHOW_KERNEL),
                 show_cpu: Some(DEFAULT_SHOW_CPU),
                 show_cores: Some(DEFAULT_SHOW_CORES),
                 show_memory: Some(DEFAULT_SHOW_MEMORY),
-                show_memory_information: Some(DEFAULT_SHOW_MEM_INFO.to_string()),
                 show_uptime: Some(DEFAULT_SHOW_UPTIME),
             },
             show: Show {
