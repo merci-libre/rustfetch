@@ -1,6 +1,8 @@
 # rustfetch
 Final implementation of sfetch rewritten into Rust. Fully configurable via toml.
 
+![image of rustfetch](./blobs/rustfetch_example.png)
+
 ## Features
 
 - Highly customizable with [toml](https://toml.io/)
