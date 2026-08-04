@@ -83,8 +83,8 @@ Values inside of parenthesis are interchangeable and are parsed the exact same.
 ## Intro
 | fields         | Type   | Possible Values              |
 |----------------|--------|------------------------------|
-| custom_welcome | String | <any>                        |
-| name           | String | <any>                        |
+| custom_welcome | String | any                          |
+| name           | String | any                          |
 | at_sign_color  | String | hex values (#ff0000); colors |
 | hostname_color | String | hex values (#ff0000); colors |
 
@@ -94,16 +94,17 @@ Values inside of parenthesis are interchangeable and are parsed the exact same.
 | text_color       | String | hex values (#ff0000); colors |
 | background_color | String | hex values (#ff0000); colors |
 | border_color     | String | hex values (#ff0000); colors |
-| left_border      | String | <any>                        |
-| right_border     | String | <any>                        |
+| left_border      | String | any                          |
+| right_border     | String | any                          |
 
 ## Prompt
 | fields            | Type   | Possible Values                                                                     |
 |-------------------|--------|-------------------------------------------------------------------------------------|
 | prompts_directory | String | (any valid path inside of $XDG_CONFIG_HOME/`{configuration}`*)                      |
 | file_to_display   | String | (any valid path inside of $XDG_CONFIG_HOME/`{configuration}`/`{prompts_directory}`) |
-| motd              | String | <any>                                                                               |
+| motd              | String | any                                                                                 |
 | color             | String | hex values (#ff0000); colors                                                        |
+
 \*configuration is set by whatever **compile time variable is set inside of `build.rs`**
 
 ## System Information
