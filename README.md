@@ -1,5 +1,6 @@
 # rustfetch
 Final implementation of sfetch rewritten into Rust. Fully configurable via toml.
+Currently only supports Linux/Unix-Like operating systems.
 
 ![image of rustfetch](./blobs/rustfetch_example.png)
 
