@@ -3,8 +3,19 @@ Final implementation of sfetch rewritten into Rust. Fully configurable via toml.
 
 ![image of rustfetch](./blobs/rustfetch_example.png)
 
-## Features
+# Table of Contents
+- [Features](#features)
+- [Building](#building)
+  - [Compiling](#compiling)
+- [Configuring](#configuration)
+  - [Colors](#colors)
+  - [Intro](#intro)
+  - [Section titles](#section-titles)
+  - [Prompt](#prompt)
+  - [Show](#show)
+- [History](#history)
 
+## Features
 - Highly customizable with [toml](https://toml.io/)
 (see the section on [configuring](#configuration))
 - Super-lightweight design. Displays system information almost instantaneously.
@@ -53,6 +64,16 @@ you can find the file in the default directory:
 ```sh
 "$HOME"/.config/shellrandomgreeter/config.toml
 ```
+Below is multiple lists of fields and possible values that you may use to configure rustfetch.
+Values inside of parenthesis are interchangeable and are parsed the exact same.
+
+You can find more information about configuring each section from the following tables below:
+- [colors](#colors)
+- [intro](#intro)
+- [section titles](#section-titles)
+- [prompt](#prompt)
+- [show](#show)
+
 ### Colors
 By default some fields are already generated. Colors can be set from any keywords described from the list below:
 
@@ -73,22 +94,13 @@ By default some fields are already generated. Colors can be set from any keyword
 - bright cyan
 - bright white
 
-which will use any of the 16 colors set for your terminal (if supported). You may also set the color 
-via hex code with using (#ffaf00).
+which will use any of the 16 colors set for your terminal (if supported). 
 
+You may also set the color via hex code with using the following notation: `#ffaf00`.
 #### note:
 > The terminal must support true colors in order to use hex colors. Some terminals may default to using
 the 8-color system if trying to set a hex color.
 
-Below is multiple lists of fields and possible values that you may use to configure rustfetch.
-Values inside of parenthesis are interchangeable and are parsed the exact same.
-
-You can find more information about configuring each section from the following tables below:
-- [colors](#colors)
-- [intro](#intro)
-- [section titles](#section-titles)
-- [prompt](#prompt)
-- [show](#show)
 
 ## Intro
 | fields         | Type   | Possible Values              |
