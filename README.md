@@ -53,9 +53,10 @@ you can find the file in the default directory:
 ```sh
 "$HOME"/.config/shellrandomgreeter/config.toml
 ```
+### Colors
 By default some fields are already generated. Colors can be set from any keywords described from the list below:
 
-  - black
+- black
 - red
 - green
 - yellow
@@ -79,8 +80,15 @@ via hex code with using (#ffaf00).
 > The terminal must support true colors in order to use hex colors. Some terminals may default to using
 the 8-color system if trying to set a hex color.
 
-Below is a list of fields and possible values that you may use to configure rustfetch.
+Below is multiple lists of fields and possible values that you may use to configure rustfetch.
 Values inside of parenthesis are interchangeable and are parsed the exact same.
+
+You can find more information about configuring each section from the following tables below:
+- [colors](#colors)
+- [intro](#intro)
+- [section titles](#section-titles)
+- [prompt](#prompt)
+- [show](#show)
 
 ## Intro
 | fields         | Type   | Possible Values              |
@@ -91,6 +99,15 @@ Values inside of parenthesis are interchangeable and are parsed the exact same.
 | hostname_color | String | hex values (#ff0000); colors |
 
 ## Section Titles
+> Section titles are subfields of both **intro** and **system information**.
+these act independent of one another, and can be modified separately.
+```toml
+# -- inside of config.toml --
+[intro.section_title]
+# or:
+[system_information.section_title]
+# respectively...
+```
 | fields           | Type   | Possible Values              |
 |------------------|--------|------------------------------|
 | text_color       | String | hex values (#ff0000); colors |
