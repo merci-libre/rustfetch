@@ -164,6 +164,37 @@ fn convert_file_to_string(path: PathBuf) -> String {
     }
 }
 
+#[cfg(target_family = "windows")]
+fn get_random_file(prompt_path:String) -> String {
+    //! gets a random file from the default directory.
+    //! What it essentially does is create a heap allocated mapping
+    //! of each file by mapping each file to an index and then picking
+    //! one to print by random. Should the
+    let config_dir = configuration::utilities::get_config_directory_path().unwrap();
+    let prompts_dir = format!(
+        "{config_dir}\\{prompt_path}",
+        
+    );
+    let file_at_path = PathBuf::from(&prompts_dir);
+
+    // if the prompts directory is empty, we actually want to display a friendly message
+    // to the user as a "tutorial"
+    let directory:ReadDir = match fs::read_dir(file_at_path) {
+        Ok(v) => v,
+        Err(e) => match e.kind() {
+            // file does not exist
+            io::ErrorKind::NotFound => return 
+            format!("If you're seeing this message: your prompts directory\n`{prompts_dir}`\n does not exist!
+            \n\nPlease refer to the readme for more details."),
+            io::ErrorKind::PermissionDenied => return
+            format!("If you're seeing this message: your prompts directory\n`{prompts_dir}`\n lacks the permissions to be read!"),
+            io::ErrorKind::NotADirectory => return 
+            format!("If you're seeing this message: your prompts directory\n`{prompts_dir}`\n is not a directory!
+            \n\nPlease refer to the readme for more details."),
+            _=>{ eprintln!("output::get_random_file() ran into an unknown error: {e}"); exit(1)}
+        }
+    };
+#[cfg(target_family = "unix")]
 fn get_random_file(prompt_path:String) -> String {
     //! gets a random file from the default directory.
     //! What it essentially does is create a heap allocated mapping
