@@ -194,6 +194,19 @@ fn get_random_file(prompt_path:String) -> String {
             _=>{ eprintln!("output::get_random_file() ran into an unknown error: {e}"); exit(1)}
         }
     };
+    // index mapping
+    let init_directory_map:Vec<DirEntry> = directory.filter_map(|file| file.ok()).collect();
+    let boxed=init_directory_map.into_boxed_slice();
+    let files_in_dir = boxed.len();
+    if files_in_dir == 0{
+        return format!("{} is empty!", prompts_dir)
+    };
+    let max_range = 0..files_in_dir;
+    let index= rand::random_range(max_range);
+    let file_chosen=&boxed[index].path();
+    convert_file_to_string(file_chosen.clone())
+}
+
 #[cfg(target_family = "unix")]
 fn get_random_file(prompt_path:String) -> String {
     //! gets a random file from the default directory.
