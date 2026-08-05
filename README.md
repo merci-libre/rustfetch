@@ -14,6 +14,7 @@ Supports Windows, and Linux; (Theoretically supports macOS, but untested ¯\\\_(
   - [Section titles](#section-titles)
   - [Prompt](#prompt)
   - [Show](#show)
+- [Usage](#usage)
 - [History](#history)
 
 ## Features
@@ -193,6 +194,23 @@ Modifying these values will omit sections of the output from being displayed.
 | show_welcome            | Bool | true, false     |
 | show_message            | Bool | true, false     |
 | show_system_information | Bool | true, false     |
+
+# Usage
+On your first run, you will see that a message like this:
+```
+`$HOME/.config/shellrandomgreeter/prompts` is empty!
+```
+Do not fear! That is to be expected.
+
+The way that Rustfetch works is that you can either set:
+
+- `motd` inside of the `prompt` section in `config.toml` ([see prompt configuration settings.](#prompt))
+
+or, alternatively...
+
+- populate the listed directory with text files.
+
+either way, re-running the binary will actually display something in place of the message :D
 
 # History
 Looking at the commits, you might wonder:
