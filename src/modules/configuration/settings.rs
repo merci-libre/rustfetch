@@ -3,6 +3,7 @@ use super::defaults::{
     configuration::{intro::*, message::*, section_titles::*, sysinfo::*, *},
 };
 use serde::{Deserialize, Serialize};
+use std::env::{self, home_dir};
 
 // This file handles the parsing of the user's self-defined configuration
 // file inside of their xdg configuration directory. Rustfetch is organized
@@ -26,11 +27,11 @@ Uptime: {days} days {hours} hours {minutes} minutes {seconds}
 */
 
 /*
-* NOTE:
-* - all defaults (including colors) are defined in the mod.rs file.
-* - all default boolean values will return `true` for their enumerations.
-* - color parsing occurs in parse.rs as it's own module, not in this file.
-*/
+ * NOTE:
+ * - all defaults (including colors) are defined in the mod.rs file.
+ * - all default boolean values will return `true` for their enumerations.
+ * - color parsing occurs in parse.rs as it's own module, not in this file.
+ */
 
 /// Sets the colors of the title for each section.
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -386,6 +387,60 @@ pub struct Configuration {
     pub show: Show,
 }
 impl Configuration {
+    pub fn resolve_env(&mut self) {
+        //! Fixes the config not parsing the ~ or $HOME env
+        //! inside of the configuration file.
+        let user_provided_string = match self.prompt.file_to_display.clone() {
+            Some(v) => v,
+            None => return,
+        };
+        if user_provided_string.get(0..1).unwrap() == "/" {
+            return;
+        }
+        let home_dir = match home_dir() {
+            Some(v) => &v.to_string_lossy().to_string(),
+            None => return,
+        };
+        match user_provided_string.get(0..1).unwrap() {
+            "~" => {
+                // return this
+                self.prompt.file_to_display =
+                    Some(user_provided_string.replacen("~", home_dir.as_str(), 1))
+            }
+            "$" => {
+                let provided_env = match user_provided_string.split_once("/") {
+                    // gets the first arg of the returned tuple, then from there:
+                    // get the string to the right up that was set up to the delimiter.
+                    Some(v) => v.0.get(0..).unwrap().replace("$", ""),
+                    None => {
+                        eprintln!(
+                            "Bad format for user provided string: {}",
+                            user_provided_string
+                        );
+                        return;
+                    }
+                };
+                let env = match env::var_os(&provided_env) {
+                    Some(env_value) => {
+                        format!("{}", env_value.to_string_lossy())
+                    }
+                    None => {
+                        eprintln!(
+                            "Error occurred when attempting to resolve env:\nValue did not exist."
+                        );
+                        return;
+                    }
+                };
+                // return this
+                self.prompt.file_to_display = Some(user_provided_string.replacen(
+                    format!("${provided_env}").as_str(),
+                    env.as_str(),
+                    1,
+                ));
+            }
+            _ => (),
+        }
+    }
     pub fn create_default() -> Configuration {
         //! Creates the default configuration file.
         let default_section_title = SectionTitles {
