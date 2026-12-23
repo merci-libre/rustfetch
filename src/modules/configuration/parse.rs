@@ -70,10 +70,11 @@ pub fn parse_configuration(config: PathBuf) -> Result<Configuration, &'static st
             }
         },
     };
-    let parsed_config: Configuration = match toml::from_slice(initial_config.as_slice()) {
+    let mut parsed_config: Configuration = match toml::from_slice(initial_config.as_slice()) {
         Ok(v) => v,
         Err(e) => panic!("Toml parsing panicked with error: {e}"),
     };
+    parsed_config.resolve_env();
 
     Ok(parsed_config)
 }
