@@ -134,7 +134,7 @@ these act independent of one another, and can be modified separately.
 | fields            | Type   | Possible Values                                                                     |
 |-------------------|--------|-------------------------------------------------------------------------------------|
 | prompts_directory | String | (any valid path inside of $XDG_CONFIG_HOME/`{configuration}`*)                      |
-| file_to_display   | String | (any valid path inside of $XDG_CONFIG_HOME/`{configuration}`/`{prompts_directory}`) |
+| file_to_display   | String | (any valid path)                                                                    |
 | motd              | String | any                                                                                 |
 | color             | String | hex values (#ff0000); colors                                                        |
 
@@ -204,11 +204,13 @@ Do not fear! That is to be expected.
 
 The way that Rustfetch works is that you can either set:
 
-- `motd` inside of the `prompt` section in `config.toml` ([see prompt configuration settings.](#prompt))
+- `motd` or `file_to_display` inside of the `prompt` section in `config.toml` ([see prompt configuration settings.](#prompt))
 
 or, alternatively...
 
 - populate the listed directory with text files.
+
+When doing this, rustfetch will randomly select a file to output at runtime.
 
 either way, re-running the binary will actually display something in place of the message :D
 
